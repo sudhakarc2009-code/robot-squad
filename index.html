@@ -409,6 +409,27 @@
           moved += Math.abs(nextY - entity.y);
           entity.y = nextY;
         }
+        if (moved === 0) {
+          const angle = Math.atan2(dy, dx);
+          let bestPoint = null;
+          let bestDistance = length;
+          [-1.25, 1.25, -0.75, 0.75, -1.7, 1.7].forEach((offset) => {
+            const candidateX = entity.x + Math.cos(angle + offset) * step;
+            const candidateY = entity.y + Math.sin(angle + offset) * step;
+            const remaining = distance(candidateX, candidateY, targetX, targetY);
+            if (remaining < bestDistance + step * .7 && canOccupy(entity, candidateX, candidateY)) {
+              if (!bestPoint || remaining < bestDistance) {
+                bestPoint = { x: candidateX, y: candidateY };
+                bestDistance = remaining;
+              }
+            }
+          });
+          if (bestPoint) {
+            entity.x = bestPoint.x;
+            entity.y = bestPoint.y;
+            moved = step;
+          }
+        }
         return moved;
       }
 
