@@ -10,6 +10,7 @@
 <body>
   <main aria-label="Robot Squad battlefield">
     <canvas id="battlefield" tabindex="0" aria-label="Robot Squad battlefield. Drag robots to deploy, click the battlefield to move, press Q to use an ability, and press 1 through 3 to switch robots."></canvas>
+    <p class="game-description">Deploy 3 robots · Use abilities · Survive 3 waves</p>
     <p id="unit-announcement" class="sr-only" aria-live="polite"></p>
   </main>
   <script>
@@ -1039,7 +1040,6 @@
         text("OUTPOST  07", 395, 42, 10, "#dce3d2", 700, "left", .8);
 
         text("DUSTBOWL RIDGE", 661, 33, 11, "#e6e9dc", 700, "center", 1.4);
-        text("SECTOR 04  /  CLEAR", 661, 52, 9, "#879387", 600, "center", 1);
 
         roundedRect(824, 23, 96, 39, 7, "rgba(235, 239, 218, .055)", "rgba(235, 239, 218, .1)");
         text("WAVE", 838, 35, 8, "#849184", 700, "left", 1);
