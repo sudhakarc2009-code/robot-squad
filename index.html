@@ -1156,13 +1156,12 @@
         const phase = gameState === "deployment" ? "DEPLOY YOUR SQUAD" : gameState === "battle" ? "OPERATION IN PROGRESS" : gameState === "intermission" ? "REPOSITION · RESTORE ENERGY" : gameState === "victory" ? "MISSION VICTORY" : "MISSION FAILED";
         text(phase, 43, 696, 9, "#aeb9a8", 700, "left", 1);
         text(gameState === "deployment" ? "DRAG TO PLACE  ·  CLICK START WHEN READY" : "CLICK TO MOVE  ·  Q USES SELECTED ROBOT ABILITY", 640, 696, 8, "#718076", 600, "center", .75);
-        if (gameState === "deployment") {
-          text("START WHEN READY", 1220, 696, 8, "#8e9b8b", 600, "right", .5);
-        } else if (gameState === "victory" || gameState === "defeat") {
-          text("CLICK REDEPLOY", 1220, 696, 8, "#8e9b8b", 600, "right", .5);
-        } else {
-          text("1 2 3", 1220, 696, 8, "#8e9b8b", 600, "right", .8);
-        }
+        const footerHint = gameState === "deployment"
+          ? `M  SFX ${soundMuted ? "OFF" : "ON"}`
+          : gameState === "victory" || gameState === "defeat"
+            ? `R REDEPLOY  ·  M SFX ${soundMuted ? "OFF" : "ON"}`
+            : `1-3 SELECT  ·  M SFX ${soundMuted ? "OFF" : "ON"}`;
+        text(footerHint, 1220, 696, 8, "#8e9b8b", 600, "right", .4);
       }
 
       function render(time) {
@@ -1332,6 +1331,11 @@
           event.preventDefault();
         } else if (key === "r" && (gameState === "victory" || gameState === "defeat")) {
           restartOperation();
+          event.preventDefault();
+        } else if (key === "m") {
+          soundMuted = !soundMuted;
+          if (!soundMuted) initializeAudio();
+          announcement.textContent = `Sound effects ${soundMuted ? "muted" : "enabled"}.`;
           event.preventDefault();
         }
       });
