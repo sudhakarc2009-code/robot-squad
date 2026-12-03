@@ -128,7 +128,7 @@
   let soundMuted = false;
   const abilityButton = { x: 40, y: 317, width: 152, height: 34 };
   const startButton = { x: 40, y: 317, width: 152, height: 34 };
-  const robotSelectionButtons = units.map((_, index) => ({ x: 506 + index * 106, y: 65, width: 100, height: 24 }));
+  const robotSelectionButtons = units.map((_, index) => ({ x: 506 + index * 106, y: 65, width: 100, height: 28 }));
   const deploymentZone = { x: 82, y: 145, width: 383, height: 482 };
   const baseObstacles = [
     { x: 549, y: 188, width: 130, height: 102 },
@@ -1287,9 +1287,6 @@
       text(unit.ability, button.x + 8, button.y + 27, 5.5, unit.color, 600, "left", .15);
       if (gameState === "deployment") {
         text(`KEY ${index + 1}`, button.x + button.width - 6, button.y + 9, 6, "#68746c", 500, "right", .2);
-      } else {
-        roundedRect(button.x + 8, button.y + 18, button.width - 16, 2, 1, "rgba(226, 232, 213, .12)", null);
-        roundedRect(button.x + 8, button.y + 18, (button.width - 16) * unit.hp / unit.maxHp, 2, 1, unit.dead ? "#57423e" : unit.color, null);
       }
     });
 
