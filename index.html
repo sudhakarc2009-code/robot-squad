@@ -24,7 +24,7 @@
       const units = [
         { name: "VANGUARD", role: "ASSAULT // FRONTLINE", ability: "BREACH CHARGE", movement: "BALANCED", speed: 3.2, x: 222, y: 334, color: "#b9d479", number: "01", shape: "heavy", hp: 120, maxHp: 120 },
         { name: "SPARK", role: "SCOUT // RECON", ability: "PULSE SCAN", movement: "HOVER", speed: 5.4, x: 320, y: 492, color: "#77c9b0", number: "02", shape: "scout", hp: 75, maxHp: 75 },
-        { name: "BULWARK", role: "DEFENDER // SUPPORT", ability: "AEGIS SHIELD", movement: "HEAVY TREADS", speed: 2.1, x: 192, y: 544, color: "#c5a873", number: "03", shape: "tank", hp: 180, maxHp: 180 }
+        { name: "BULWARK", role: "DEFENDER // SUPPORT", ability: "AEGIS SHIELD", movement: "TREADS", speed: 2.1, x: 192, y: 544, color: "#c5a873", number: "03", shape: "tank", hp: 180, maxHp: 180 }
       ];
 
       let selectedUnit = 0;
@@ -67,7 +67,7 @@
       function text(value, x, y, size, color, weight = 500, align = "left", spacing = 0) {
         ctx.font = `${weight} ${size}px "Segoe UI", Arial, sans-serif`;
         ctx.fillStyle = color;
-        ctx.textAlign = align;
+        ctx.textAlign = spacing ? "left" : align;
         ctx.textBaseline = "middle";
         if (spacing) {
           const characters = Array.from(value);
