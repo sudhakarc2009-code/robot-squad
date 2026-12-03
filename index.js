@@ -229,9 +229,9 @@
 
   function drawGround(time) {
     const ground = ctx.createLinearGradient(0, 92, 0, HEIGHT);
-    ground.addColorStop(0, "#394238");
-    ground.addColorStop(.48, "#343b32");
-    ground.addColorStop(1, "#292f2b");
+    ground.addColorStop(0, "#4a5550");
+    ground.addColorStop(.48, "#465149");
+    ground.addColorStop(1, "#3c4641");
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
