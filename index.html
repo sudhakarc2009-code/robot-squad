@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111a1b">
+  <title>Robot Squad — Battlefield</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #111719;
+      color: #e7ece3;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(53, 70, 62, .28), transparent 58%),
+        #111719;
+    }
+
+    main {
+      width: min(100vw, 177.78vh);
+      height: min(100vh, 56.25vw);
+      position: relative;
+      overflow: hidden;
+      background: #252d28;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .48);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="Robot Squad battlefield">
+    <canvas id="battlefield" tabindex="0" aria-label="Battlefield deployment map. Select a robot to inspect it."></canvas>
+    <p id="unit-announcement" class="sr-only" aria-live="polite"></p>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+
+      const WIDTH = 1280;
+      const HEIGHT = 720;
+      const canvas = document.getElementById("battlefield");
+      const ctx = canvas.getContext("2d");
+      const announcement = document.getElementById("unit-announcement");
+      const units = [
+        { name: "VANGUARD", role: "ASSAULT // FRONTLINE", x: 222, y: 334, color: "#b9d479", number: "01", shape: "heavy", hp: 100 },
+        { name: "SPARK", role: "SCOUT // RECON", x: 320, y: 492, color: "#77c9b0", number: "02", shape: "scout", hp: 84 },
+        { name: "BULWARK", role: "DEFENDER // SUPPORT", x: 192, y: 544, color: "#c5a873", number: "03", shape: "heavy", hp: 100 },
+        { name: "PIXEL", role: "ENGINEER // UTILITY", x: 394, y: 385, color: "#91b8cb", number: "04", shape: "scout", hp: 92 }
+      ];
+
+      let selectedUnit = 0;
+      let hoveredUnit = -1;
+      let scale = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+      let dpr = 1;
+      let lastTime = 0;
+      const particles = Array.from({ length: 34 }, (_, index) => ({
+        x: (index * 197 + 39) % WIDTH,
+        y: (index * 113 + 27) % HEIGHT,
+        radius: 1 + (index % 3) * .45,
+        phase: index * .71
+      }));
+
+      function resize() {
+        const bounds = canvas.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(bounds.width * dpr);
+        canvas.height = Math.round(bounds.height * dpr);
+        scale = Math.min(bounds.width / WIDTH, bounds.height / HEIGHT);
+        offsetX = (bounds.width - WIDTH * scale) / 2;
+        offsetY = (bounds.height - HEIGHT * scale) / 2;
+      }
+
+      function roundedRect(x, y, width, height, radius, fill, stroke) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, radius);
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+        }
+      }
+
+      function text(value, x, y, size, color, weight = 500, align = "left", spacing = 0) {
+        ctx.font = `${weight} ${size}px "Segoe UI", Arial, sans-serif`;
+        ctx.fillStyle = color;
+        ctx.textAlign = align;
+        ctx.textBaseline = "middle";
+        if (spacing) {
+          const characters = Array.from(value);
+          const width = characters.reduce((total, character) => total + ctx.measureText(character).width, 0) + (characters.length - 1) * spacing;
+          let cursor = align === "center" ? x - width / 2 : align === "right" ? x - width : x;
+          for (const character of characters) {
+            ctx.fillText(character, cursor, y);
+            cursor += ctx.measureText(character).width + spacing;
+          }
+        } else {
+          ctx.fillText(value, x, y);
+        }
+      }
+
+      function line(x1, y1, x2, y2, color, width = 1) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+
+      function drawGround(time) {
+        const ground = ctx.createLinearGradient(0, 92, 0, HEIGHT);
+        ground.addColorStop(0, "#394238");
+        ground.addColorStop(.48, "#343b32");
+        ground.addColorStop(1, "#292f2b");
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 92, WIDTH, HEIGHT - 92);
+        ctx.clip();
+
+        ctx.fillStyle = "rgba(161, 154, 111, .055)";
+        ctx.beginPath();
+        ctx.ellipse(734, 399, 500, 177, -.14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(15, 23, 21, .12)";
+        ctx.beginPath();
+        ctx.ellipse(701, 420, 290, 109, -.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(222, 216, 179, .075)";
+        ctx.lineWidth = 1;
+        for (let x = 28; x < WIDTH; x += 40) {
+          line(x, 92, x, HEIGHT, "rgba(222, 216, 179, .075)");
+        }
+        for (let y = 108; y < HEIGHT; y += 40) {
+          line(0, y, WIDTH, y, "rgba(222, 216, 179, .075)");
+        }
+
+        particles.forEach((particle) => {
+          const drift = Math.sin(time / 1800 + particle.phase) * 2;
+          ctx.beginPath();
+          ctx.arc(particle.x + drift, particle.y, particle.radius, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(223, 215, 179, .2)";
+          ctx.fill();
+        });
+
+        ctx.restore();
+        ctx.strokeStyle = "rgba(11, 18, 17, .45)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(13, 105, WIDTH - 26, HEIGHT - 119);
+      }
+
+      function drawZone(x, y, width, height, color, label) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, width, height);
+        ctx.strokeStyle = color.replace("0.12", "0.68");
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([8, 7]);
+        ctx.strokeRect(x, y, width, height);
+        ctx.setLineDash([]);
+        const labelOnRight = x < WIDTH / 2;
+        text(label, labelOnRight ? x + width - 16 : x + 17, y + 20, 10, "rgba(224, 232, 209, .55)", 700, labelOnRight ? "right" : "left", 1.5);
+      }
+
+      function drawCover(x, y, width, height, kind = "crate") {
+        ctx.save();
+        ctx.translate(x, y);
+        if (kind === "barrier") {
+          roundedRect(0, 5, width, height - 5, 3, "#5e6252", "#777865");
+          line(4, 9, width - 4, 9, "rgba(230, 222, 184, .24)", 2);
+          line(7, height - 4, 7, height + 3, "#252a26", 3);
+          line(width - 7, height - 4, width - 7, height + 3, "#252a26", 3);
+        } else if (kind === "rock") {
+          ctx.beginPath();
+          ctx.moveTo(0, height * .8);
+          ctx.lineTo(width * .08, height * .34);
+          ctx.lineTo(width * .34, 0);
+          ctx.lineTo(width * .78, height * .12);
+          ctx.lineTo(width, height * .69);
+          ctx.lineTo(width * .79, height);
+          ctx.lineTo(width * .19, height);
+          ctx.closePath();
+          ctx.fillStyle = "#555c4d";
+          ctx.fill();
+          ctx.strokeStyle = "#707462";
+          ctx.stroke();
+          line(width * .29, height * .38, width * .62, height * .2, "rgba(221, 218, 188, .18)", 2);
+        } else {
+          roundedRect(0, 0, width, height, 3, "#625541", "#8a7651");
+          line(4, 4, width - 4, height - 4, "rgba(222, 194, 139, .3)");
+          line(width - 4, 4, 4, height - 4, "rgba(22, 27, 24, .26)");
+          roundedRect(4, 4, width - 8, height - 8, 2, null, "rgba(31, 35, 29, .45)");
+        }
+        ctx.restore();
+      }
+
+      function drawRuin(x, y, width, height) {
+        ctx.fillStyle = "rgba(17, 22, 20, .28)";
+        ctx.fillRect(x + 5, y + 7, width, height);
+        ctx.fillStyle = "#51564d";
+        ctx.fillRect(x, y, width, height);
+        ctx.strokeStyle = "#777765";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, width, height);
+        ctx.fillStyle = "#353b35";
+        ctx.fillRect(x + 10, y + 10, width - 20, height - 20);
+        ctx.fillStyle = "#606354";
+        ctx.fillRect(x + width * .47, y, 13, 16);
+        ctx.fillRect(x, y + height * .57, 14, 12);
+        line(x + 15, y + 18, x + width - 14, y + 18, "rgba(201, 195, 164, .16)");
+      }
+
+      function drawTerrain() {
+        drawZone(82, 145, 383, 482, "rgba(137, 171, 100, 0.12)", "ALPHA DEPLOYMENT");
+        drawZone(866, 145, 332, 482, "rgba(190, 113, 81, 0.09)", "HOSTILE TERRITORY");
+
+        drawRuin(549, 188, 130, 102);
+        drawRuin(782, 508, 116, 87);
+        drawCover(482, 369, 86, 20, "barrier");
+        drawCover(702, 343, 92, 19, "barrier");
+        drawCover(936, 309, 86, 20, "barrier");
+        drawCover(1020, 465, 80, 19, "barrier");
+        drawCover(506, 520, 47, 39, "crate");
+        drawCover(561, 528, 39, 33, "crate");
+        drawCover(1005, 226, 42, 38, "crate");
+        drawCover(1060, 234, 40, 35, "crate");
+        drawCover(653, 455, 51, 40, "rock");
+        drawCover(827, 285, 58, 42, "rock");
+        drawCover(906, 548, 47, 36, "rock");
+        drawCover(722, 224, 34, 28, "rock");
+
+        ctx.strokeStyle = "rgba(190, 179, 137, .2)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 9]);
+        ctx.beginPath();
+        ctx.moveTo(470, 409);
+        ctx.bezierCurveTo(580, 394, 634, 436, 730, 406);
+        ctx.bezierCurveTo(811, 380, 831, 353, 880, 364);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        text("NO-MAN'S LAND", 688, 416, 9, "rgba(223, 215, 179, .38)", 700, "center", 1.7);
+
+        ctx.beginPath();
+        ctx.arc(1067, 385, 40, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(185, 115, 77, .12)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(211, 145, 103, .57)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(1067, 385, 26, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(211, 145, 103, .35)";
+        ctx.stroke();
+        text("OBJECTIVE", 1067, 382, 8, "#e0ae83", 700, "center", 1.1);
+        text("OUTPOST 7", 1067, 394, 8, "#e0ae83", 600, "center", .8);
+
+        ctx.beginPath();
+        ctx.moveTo(626, 350);
+        ctx.lineTo(637, 361);
+        ctx.lineTo(626, 372);
+        ctx.lineTo(615, 361);
+        ctx.closePath();
+        ctx.fillStyle = "#d0b77d";
+        ctx.fill();
+        text("RALLY POINT", 626, 338, 8, "rgba(228, 213, 171, .72)", 700, "center", 1);
+      }
+
+      function drawRobot(unit, index, time) {
+        const isSelected = selectedUnit === index;
+        const isHovered = hoveredUnit === index;
+        const bob = Math.sin(time / 460 + index * 1.7) * 1.4;
+        const x = unit.x;
+        const y = unit.y + bob;
+        const accent = unit.color;
+
+        if (isSelected || isHovered) {
+          ctx.beginPath();
+          ctx.ellipse(x, y + 23, 31, 12, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = isSelected ? "rgba(214, 231, 160, .9)" : "rgba(230, 239, 212, .55)";
+          ctx.lineWidth = isSelected ? 2 : 1;
+          ctx.setLineDash(isSelected ? [] : [4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = "rgba(12, 17, 15, .4)";
+        ctx.beginPath();
+        ctx.ellipse(0, 20, 22, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        roundedRect(-19, 8, 14, 15, 4, "#252c28", "#78806b");
+        roundedRect(5, 8, 14, 15, 4, "#252c28", "#78806b");
+        line(-12, 12, -12, 19, accent, 2);
+        line(12, 12, 12, 19, accent, 2);
+        roundedRect(-17, -10, 34, 23, 7, "#626b5b", "#9aa087");
+        roundedRect(-13, -7, 26, 15, 4, "#454e46", "#7d8674");
+        roundedRect(-12, -25, 24, 20, 6, "#737c68", "#b1b59a");
+        roundedRect(-8, -20, 16, 7, 2, "#202b2a", "#44534a");
+        roundedRect(-5, -18, 10, 3, 1, accent, null);
+        ctx.beginPath();
+        ctx.arc(0, -14.5, 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#eff0d0";
+        ctx.fill();
+        roundedRect(-23, -4, 8, 13, 3, "#525b50", "#848a74");
+        roundedRect(15, -4, 8, 13, 3, "#525b50", "#848a74");
+        if (unit.shape === "heavy") {
+          roundedRect(17, -12, 14, 5, 2, "#3d453e", "#8a927a");
+          line(28, -10, 35, -10, "#adb397", 2);
+          roundedRect(-7, 13, 14, 4, 2, accent, null);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, -28, 4, 0, Math.PI * 2);
+          ctx.fillStyle = accent;
+          ctx.fill();
+          ctx.globalAlpha = .35;
+          ctx.beginPath();
+          ctx.arc(0, -28, 8, 0, Math.PI * 2);
+          ctx.strokeStyle = accent;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        roundedRect(x - 15, y + 30, 30, 16, 5, "rgba(20, 27, 24, .86)", isSelected ? "rgba(213, 231, 160, .58)" : "rgba(220, 225, 203, .15)");
+        text(unit.number, x, y + 38, 9, accent, 700, "center", 1);
+        if (isSelected || isHovered) {
+          text(unit.name, x, y - 40, 9, "#e9eddf", 700, "center", 1.1);
+        }
+      }
+
+      function drawHeader() {
+        const header = ctx.createLinearGradient(0, 0, 0, 94);
+        header.addColorStop(0, "#151d1d");
+        header.addColorStop(1, "#1c2523");
+        ctx.fillStyle = header;
+        ctx.fillRect(0, 0, WIDTH, 94);
+        line(0, 93, WIDTH, 93, "rgba(198, 208, 178, .18)");
+
+        roundedRect(28, 23, 38, 38, 9, "#b7cf77", null);
+        text("R", 47, 42, 20, "#20291f", 800, "center");
+        text("ROBOT SQUAD", 79, 31, 16, "#edf0e3", 800, "left", 1.5);
+        text("TACTICAL DEPLOYMENT", 80, 51, 9, "#89958a", 600, "left", 1.5);
+
+        roundedRect(493, 24, 126, 37, 7, "rgba(235, 239, 218, .055)", "rgba(235, 239, 218, .1)");
+        ctx.beginPath();
+        ctx.arc(510, 42, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#b9d479";
+        ctx.fill();
+        text("MISSION  01", 523, 42, 10, "#dce3d2", 700, "left", 1);
+
+        text("DUSTBOWL RIDGE", 661, 33, 11, "#e6e9dc", 700, "center", 1.4);
+        text("SECTOR 04  /  CLEAR", 661, 52, 9, "#879387", 600, "center", 1.2);
+
+        roundedRect(1000, 23, 104, 39, 7, "rgba(235, 239, 218, .055)", "rgba(235, 239, 218, .1)");
+        text("SQUAD", 1015, 35, 8, "#849184", 700, "left", 1);
+        text("04 / 04", 1089, 47, 12, "#dfe7d2", 700, "right", .5);
+
+        roundedRect(1116, 23, 136, 39, 7, "rgba(183, 207, 119, .13)", "rgba(183, 207, 119, .32)");
+        ctx.beginPath();
+        ctx.arc(1132, 42, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#b9d479";
+        ctx.fill();
+        text("READY", 1145, 42, 10, "#c8d99a", 800, "left", 1.2);
+      }
+
+      function drawSidebar() {
+        roundedRect(24, 116, 184, 159, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
+        text("DEPLOYMENT", 40, 139, 9, "#cbd2c0", 700, "left", 1.4);
+        text("YOUR SQUAD", 40, 157, 8, "#7f8a7f", 600, "left", 1.1);
+        line(40, 172, 192, 172, "rgba(220, 225, 203, .12)");
+
+        units.forEach((unit, index) => {
+          const rowY = 191 + index * 19;
+          ctx.beginPath();
+          ctx.arc(45, rowY, 3, 0, Math.PI * 2);
+          ctx.fillStyle = unit.color;
+          ctx.fill();
+          text(unit.name, 56, rowY, 9, selectedUnit === index ? "#e5ebd9" : "#a0aa9a", selectedUnit === index ? 700 : 500, "left", .6);
+          text(`KEY ${index + 1}`, 183, rowY, 7, "#68746c", 500, "right", .35);
+        });
+
+        roundedRect(24, 289, 184, 69, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
+        text("OBJECTIVE", 40, 309, 8, "#899487", 700, "left", 1.2);
+        text("Secure Outpost 7", 40, 330, 11, "#dce2d2", 600);
+        text("NORTH-EAST  /  420m", 40, 346, 8, "#7c897f", 500, "left", .7);
+
+        roundedRect(24, 372, 184, 84, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
+        text("FIELD INTEL", 40, 392, 8, "#899487", 700, "left", 1.2);
+        text("Cover detected", 40, 414, 10, "#cbd4c3", 600);
+        text("4 structures  /  3 supply crates", 40, 435, 8, "#7c897f", 500);
+      }
+
+      function drawSelectionCard() {
+        const unit = units[selectedUnit];
+        roundedRect(1002, 516, 234, 132, 9, "rgba(21, 28, 26, .92)", "rgba(221, 226, 204, .16)");
+        roundedRect(1018, 532, 35, 35, 8, "rgba(183, 207, 119, .14)", "rgba(183, 207, 119, .35)");
+        text(unit.number, 1035, 550, 12, unit.color, 800, "center", 1);
+        text(unit.name, 1065, 540, 12, "#e8ecdf", 800, "left", 1.1);
+        text(unit.role, 1065, 557, 8, "#899589", 600, "left", .7);
+        line(1018, 580, 1220, 580, "rgba(220, 225, 203, .12)");
+        text("UNIT INTEGRITY", 1018, 598, 8, "#899487", 700, "left", 1);
+        roundedRect(1018, 610, 164, 5, 3, "rgba(226, 232, 213, .13)", null);
+        roundedRect(1018, 610, 164 * unit.hp / 100, 5, 3, unit.color, null);
+        text(`${unit.hp}%`, 1219, 612, 9, "#dce3d2", 700, "right");
+      }
+
+      function drawFooter() {
+        ctx.fillStyle = "rgba(17, 23, 22, .95)";
+        ctx.fillRect(0, 672, WIDTH, 48);
+        line(0, 672, WIDTH, 672, "rgba(198, 208, 178, .14)");
+        ctx.beginPath();
+        ctx.arc(31, 696, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "#b9d479";
+        ctx.fill();
+        text("DEPLOYMENT PHASE", 43, 696, 9, "#aeb9a8", 700, "left", 1);
+        text("POSITION YOUR SQUAD BEFORE THE OPERATION BEGINS", 640, 696, 8, "#718076", 600, "center", 1.15);
+        text("CLICK UNIT TO INSPECT", 1012, 696, 8, "#8e9b8b", 600, "right", .8);
+        roundedRect(1023, 687, 23, 17, 4, "rgba(223, 230, 210, .08)", "rgba(223, 230, 210, .18)");
+        text("1–4", 1034, 696, 7, "#b8c2b0", 700, "center");
+      }
+
+      function render(time) {
+        const delta = Math.min(time - lastTime, 50);
+        lastTime = time;
+        void delta;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+        ctx.translate(offsetX, offsetY);
+        ctx.scale(scale, scale);
+
+        drawGround(time);
+        drawTerrain();
+        units.forEach((unit, index) => drawRobot(unit, index, time));
+        drawHeader();
+        drawSidebar();
+        drawSelectionCard();
+        drawFooter();
+        requestAnimationFrame(render);
+      }
+
+      function canvasPoint(event) {
+        const bounds = canvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - bounds.left - offsetX) / scale,
+          y: (event.clientY - bounds.top - offsetY) / scale
+        };
+      }
+
+      function unitAt(point) {
+        for (let index = units.length - 1; index >= 0; index -= 1) {
+          const unit = units[index];
+          if (Math.hypot(point.x - unit.x, point.y - unit.y) < 34) return index;
+        }
+        return -1;
+      }
+
+      function selectUnit(index) {
+        if (index < 0 || index >= units.length) return;
+        selectedUnit = index;
+        announcement.textContent = `${units[index].name}, ${units[index].role}, ${units[index].hp}% integrity selected.`;
+      }
+
+      canvas.addEventListener("pointermove", (event) => {
+        hoveredUnit = unitAt(canvasPoint(event));
+        canvas.style.cursor = hoveredUnit >= 0 ? "pointer" : "default";
+      });
+
+      canvas.addEventListener("pointerleave", () => {
+        hoveredUnit = -1;
+        canvas.style.cursor = "default";
+      });
+
+      canvas.addEventListener("click", (event) => {
+        const index = unitAt(canvasPoint(event));
+        if (index >= 0) selectUnit(index);
+      });
+
+      canvas.addEventListener("keydown", (event) => {
+        const index = Number(event.key) - 1;
+        if (index >= 0 && index < units.length) {
+          selectUnit(index);
+          event.preventDefault();
+        }
+      });
+
+      window.addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
