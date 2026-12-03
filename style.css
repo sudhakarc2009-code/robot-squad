@@ -75,7 +75,7 @@ canvas {
 
 .game-description {
   position: absolute;
-  top: 35px;
+  top: 7.2%;
   left: 50%;
   z-index: 3;
   width: max-content;
