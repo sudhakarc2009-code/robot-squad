@@ -35,6 +35,34 @@ main {
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.48);
 }
 
+main::before,
+main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+main::before {
+  background:
+    radial-gradient(ellipse at 8% 72%, rgba(48, 29, 21, 0.44), transparent 38%),
+    radial-gradient(ellipse at 96% 34%, rgba(112, 42, 27, 0.24), transparent 32%),
+    radial-gradient(ellipse at 44% 100%, rgba(7, 10, 9, 0.5), transparent 42%);
+  mix-blend-mode: multiply;
+  animation: ash-haze 14s ease-in-out infinite alternate;
+}
+
+main::after {
+  background:
+    radial-gradient(ellipse at center, transparent 52%, rgba(7, 10, 9, 0.5) 100%),
+    linear-gradient(34deg, transparent 48.7%, rgba(224, 211, 176, 0.22) 49.1%, transparent 49.7%) 76% 46% / 240px 210px no-repeat,
+    linear-gradient(126deg, transparent 48.8%, rgba(224, 211, 176, 0.2) 49.2%, transparent 49.8%) 76% 46% / 240px 210px no-repeat,
+    linear-gradient(12deg, transparent 49%, rgba(224, 211, 176, 0.16) 49.4%, transparent 50%) 83% 57% / 150px 135px no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0.65;
+}
+
 canvas {
   display: block;
   width: 100%;
@@ -42,6 +70,19 @@ canvas {
   outline: none;
   touch-action: none;
   user-select: none;
+  filter: contrast(1.08) saturate(0.78) sepia(0.1);
+}
+
+@keyframes ash-haze {
+  from { opacity: 0.55; }
+  to { opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main::before {
+    animation: none;
+    opacity: 0.7;
+  }
 }
 
 .sr-only {
