@@ -971,8 +971,40 @@
     projectiles = projectiles.filter((projectile) => projectile.life > 0);
   }
 
+  function updateMovingObstacles() {
+    movingObstacles.forEach((obstacle) => {
+      const offset = Math.sin(elapsed * obstacle.speed + obstacle.phase) * obstacle.travel;
+      const nextX = obstacle.startX + (obstacle.axis === "x" ? offset : 0);
+      const nextY = obstacle.startY + (obstacle.axis === "y" ? offset : 0);
+      const nextRect = { ...obstacle, x: nextX, y: nextY };
+      const occupied = [...units, ...enemies].some((entity) => {
+        if (!isAlive(entity)) return false;
+        const radius = entity.radius || (entity.shape === "tank" ? 17 : 14);
+        return circleHitsRect(entity.x, entity.y, radius, nextRect);
+      });
+      if (!occupied) {
+        obstacle.x = nextX;
+        obstacle.y = nextY;
+      }
+    });
+  }
+
+  function updateLevelClock(dt) {
+    if (getCurrentLevel().timeLimit === 0) return false;
+    levelTimeLeft = Math.max(0, levelTimeLeft - dt);
+    if (levelTimeLeft > 0) return false;
+    gameState = "defeat";
+    gameMessage = "TIME EXPIRED";
+    playTone(80, .8, "sawtooth", .04);
+    announcement.textContent = `Time expired on Level ${currentLevel}. Redeploy to try again.`;
+    return true;
+  }
+
   function updateGame(dt) {
     if (gameState === "intermission") {
+      elapsed += dt;
+      updateMovingObstacles();
+      if (updateLevelClock(dt)) return;
       units.forEach((unit) => {
         if (!isAlive(unit)) return;
         unit.energy = Math.min(unit.maxEnergy, unit.energy + 7 * dt);
@@ -987,6 +1019,8 @@
     if (gameState !== "battle") return;
 
     elapsed += dt;
+    updateMovingObstacles();
+    if (updateLevelClock(dt)) return;
     const livingRobots = units.filter(isAlive);
     if (livingRobots.length === 0) {
       gameState = "defeat";
@@ -1091,13 +1125,15 @@
     enemies = enemies.filter((enemy) => !enemy.dead);
 
     if (waveQueue.length === 0 && enemies.length === 0) {
-      if (currentWave >= 3) {
+      if (currentWave >= getCurrentLevel().waves.length) {
         gameState = "victory";
-        score += 500;
-        gameMessage = "OUTPOST SECURED";
+        score += currentLevel * 500;
+        gameMessage = currentLevel === levels.length ? "CAMPAIGN COMPLETE" : `LEVEL ${currentLevel} COMPLETE`;
         playTone(660, .18, "triangle", .04);
         playTone(880, .28, "sine", .035);
-        announcement.textContent = `Mission complete. You defeated ${kills} enemies and scored ${score} points. Press R to play again.`;
+        announcement.textContent = currentLevel === levels.length
+          ? `Campaign complete. You scored ${score} points.`
+          : `Level ${currentLevel} complete. Prepare for Level ${currentLevel + 1}.`;
       } else {
         gameState = "intermission";
         waveTimer = 3;
@@ -1223,9 +1259,9 @@
     ctx.arc(382, 42, 4, 0, Math.PI * 2);
     ctx.fillStyle = "#b9d479";
     ctx.fill();
-    text("OUTPOST  07", 395, 42, 10, "#dce3d2", 700, "left", .8);
+    text(`LEVEL ${currentLevel} / ${levels.length}`, 395, 42, 10, "#dce3d2", 700, "left", .8);
 
-    text("DUSTBOWL RIDGE", 661, 33, 11, "#e6e9dc", 700, "center", 1.4);
+    text(getCurrentLevel().name, 661, 33, 11, "#e6e9dc", 700, "center", 1.4);
 
     robotSelectionButtons.forEach((button, index) => {
       const unit = units[index];
@@ -1266,6 +1302,13 @@
     ctx.fill();
     const status = gameState === "battle" ? "LIVE" : gameState === "victory" ? "WON" : gameState === "defeat" ? "LOST" : "READY";
     text(status, 1182, 42, 9, "#c8d99a", 800, "left", 1);
+    const level = getCurrentLevel();
+    const timerLabel = level.timeLimit
+      ? gameState === "battle" || gameState === "intermission"
+        ? `TIME ${Math.ceil(levelTimeLeft)}s`
+        : `TIME LIMIT ${level.timeLimit}s`
+      : "NO TIME LIMIT";
+    text(timerLabel, 988, 78, 8, level.timeLimit && levelTimeLeft < 20 ? "#e4a08c" : "#89958a", 700, "center", .5);
   }
 
   function drawSidebar() {
