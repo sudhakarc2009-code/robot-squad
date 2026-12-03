@@ -12,6 +12,89 @@
     { name: "SPARK", role: "SCOUT // RECON", ability: "PULSE SCAN", movement: "HOVER", speed: 5.4, x: 320, y: 492, startX: 320, startY: 492, color: sparkColor, number: "02", shape: "scout", hp: 75, maxHp: 75, energy: 100, maxEnergy: 100, energyCost: 30, abilityCooldown: 0, attackRange: 205, damage: 13, fireRate: .46, attackTimer: 0, moveX: 320, moveY: 492, shield: 0, shieldUntil: 0, dead: false },
     { name: "BULWARK", role: "DEFENDER // SUPPORT", ability: "AEGIS SHIELD", movement: "TREADS", speed: 2.1, x: 242, y: 550, startX: 242, startY: 550, color: "#c5a873", number: "03", shape: "tank", hp: 180, maxHp: 180, energy: 100, maxEnergy: 100, energyCost: 40, abilityCooldown: 0, attackRange: 185, damage: 22, fireRate: .9, attackTimer: 0, moveX: 242, moveY: 550, shield: 0, shieldUntil: 0, dead: false }
   ];
+  const initialRobotPositions = units.map((unit) => ({ x: unit.x, y: unit.y }));
+  const levels = [
+    {
+      name: "TRAINING ROOM",
+      description: "TRAINING · Select and position your squad to clear the room",
+      enemyMultiplier: .62,
+      timeLimit: 0,
+      geometryShift: 0,
+      movingObstacles: [],
+      waves: [
+        ["raider", "raider"],
+        ["raider", "raider", "raider"],
+        ["raider", "raider", "gunner"]
+      ]
+    },
+    {
+      name: "SHIFTING FRONT",
+      description: "SHIFTING FRONT · Moving cover and a strict countdown",
+      enemyMultiplier: .96,
+      timeLimit: 110,
+      geometryShift: 16,
+      movingObstacles: [
+        { x: 620, y: 184, width: 108, height: 18, axis: "y", travel: 66, speed: .85 },
+        { x: 850, y: 480, width: 92, height: 18, axis: "x", travel: 58, speed: .72 }
+      ],
+      waves: [
+        ["raider", "raider", "gunner"],
+        ["raider", "gunner", "brute", "raider"],
+        ["gunner", "brute", "raider", "gunner", "brute"]
+      ]
+    },
+    {
+      name: "FOUNDRY RUN",
+      description: "FOUNDRY · Hold shifting lanes against heavier gunners",
+      enemyMultiplier: 1.12,
+      timeLimit: 115,
+      geometryShift: -18,
+      movingObstacles: [
+        { x: 680, y: 270, width: 96, height: 18, axis: "y", travel: 72, speed: 1.05 },
+        { x: 910, y: 430, width: 82, height: 18, axis: "x", travel: 52, speed: .9 }
+      ],
+      waves: [
+        ["raider", "gunner", "raider"],
+        ["gunner", "brute", "raider", "gunner"],
+        ["brute", "gunner", "raider", "brute", "gunner"]
+      ]
+    },
+    {
+      name: "STORMFRONT",
+      description: "STORMFRONT · Fast raiders and moving barricades",
+      enemyMultiplier: 1.28,
+      timeLimit: 110,
+      geometryShift: 24,
+      movingObstacles: [
+        { x: 600, y: 220, width: 104, height: 18, axis: "y", travel: 76, speed: 1.15 },
+        { x: 820, y: 370, width: 100, height: 18, axis: "x", travel: 66, speed: 1.05 },
+        { x: 990, y: 520, width: 84, height: 18, axis: "y", travel: 48, speed: .95 }
+      ],
+      waves: [
+        ["raider", "raider", "gunner", "raider"],
+        ["brute", "raider", "gunner", "raider", "brute"],
+        ["raider", "gunner", "brute", "raider", "gunner", "brute"]
+      ]
+    },
+    {
+      name: "COMMANDER SIEGE",
+      description: "SIEGE · Coordinate all abilities to defeat the commander",
+      enemyMultiplier: 1.42,
+      timeLimit: 120,
+      geometryShift: -26,
+      movingObstacles: [
+        { x: 640, y: 205, width: 112, height: 18, axis: "y", travel: 82, speed: 1.1 },
+        { x: 850, y: 350, width: 98, height: 18, axis: "x", travel: 70, speed: 1.2 },
+        { x: 1010, y: 515, width: 86, height: 18, axis: "y", travel: 54, speed: 1 }
+      ],
+      waves: [
+        ["raider", "gunner", "brute", "raider"],
+        ["commander", "gunner", "raider", "brute"],
+        ["commander", "brute", "gunner", "raider", "gunner"]
+      ]
+    }
+  ];
+  const gameDescription = document.querySelector(".game-description");
 
   let selectedUnit = 0;
   let hoveredUnit = -1;
@@ -20,8 +103,10 @@
   let dragMoved = false;
   let gameState = "deployment";
   let gameMessage = "DRAG YOUR ROBOTS INTO POSITION";
+  let currentLevel = 1;
   let currentWave = 0;
   let waveTimer = 0;
+  let levelTimeLeft = 0;
   let waveQueue = [];
   let totalSpawned = 0;
   let score = 0;
@@ -44,7 +129,7 @@
   const startButton = { x: 40, y: 317, width: 152, height: 34 };
   const robotSelectionButtons = units.map((_, index) => ({ x: 506 + index * 106, y: 65, width: 100, height: 24 }));
   const deploymentZone = { x: 82, y: 145, width: 383, height: 482 };
-  const obstacles = [
+  const baseObstacles = [
     { x: 549, y: 188, width: 130, height: 102 },
     { x: 782, y: 508, width: 116, height: 87 },
     { x: 482, y: 369, width: 86, height: 20 },
@@ -58,6 +143,9 @@
     { x: 906, y: 548, width: 47, height: 36 },
     { x: 722, y: 224, width: 34, height: 28 }
   ];
+  let obstacles = baseObstacles.map((obstacle) => ({ ...obstacle }));
+  let movingObstacles = [];
+  let geometryShift = 0;
   const particles = Array.from({ length: 34 }, (_, index) => ({
     x: (index * 197 + 39) % WIDTH,
     y: (index * 113 + 27) % HEIGHT,
@@ -243,10 +331,36 @@
     line(x + 15, y + 18, x + width - 14, y + 18, "rgba(201, 195, 164, .16)");
   }
 
+  function getCurrentLevel() {
+    return levels[currentLevel - 1];
+  }
+
+  function configureLevel(levelNumber) {
+    currentLevel = Math.max(1, Math.min(levels.length, levelNumber));
+    const level = getCurrentLevel();
+    geometryShift = level.geometryShift;
+    obstacles = baseObstacles.map((obstacle) => ({ ...obstacle, x: obstacle.x + geometryShift }));
+    movingObstacles = level.movingObstacles.map((template, index) => {
+      const obstacle = {
+        ...template,
+        startX: template.x,
+        startY: template.y,
+        phase: index * 1.7,
+        kind: "barrier"
+      };
+      obstacles.push(obstacle);
+      return obstacle;
+    });
+    levelTimeLeft = level.timeLimit;
+    gameDescription.textContent = level.description;
+  }
+
   function drawTerrain() {
     drawZone(82, 145, 383, 482, "rgba(137, 171, 100, 0.12)", "ALPHA DEPLOYMENT");
     drawZone(866, 145, 332, 482, "rgba(190, 113, 81, 0.09)", "HOSTILE TERRITORY");
 
+    ctx.save();
+    ctx.translate(geometryShift, 0);
     drawRuin(549, 188, 130, 102);
     drawRuin(782, 508, 116, 87);
     drawCover(482, 369, 86, 20, "barrier");
@@ -296,6 +410,18 @@
     ctx.fillStyle = "#d0b77d";
     ctx.fill();
     text("RALLY POINT", 626, 338, 8, "rgba(228, 213, 171, .72)", 700, "center", 1);
+    ctx.restore();
+
+    movingObstacles.forEach((obstacle) => {
+      const trackStart = obstacle.axis === "x"
+        ? { x: obstacle.startX - obstacle.travel, y: obstacle.startY + obstacle.height / 2 }
+        : { x: obstacle.startX + obstacle.width / 2, y: obstacle.startY - obstacle.travel };
+      const trackEnd = obstacle.axis === "x"
+        ? { x: obstacle.startX + obstacle.travel + obstacle.width, y: obstacle.startY + obstacle.height / 2 }
+        : { x: obstacle.startX + obstacle.width / 2, y: obstacle.startY + obstacle.travel + obstacle.height };
+      line(trackStart.x, trackStart.y, trackEnd.x, trackEnd.y, "rgba(204, 188, 133, .2)", 2);
+      drawCover(obstacle.x, obstacle.y, obstacle.width, obstacle.height, obstacle.kind);
+    });
   }
 
   function drawRobot(unit, index, time) {
@@ -374,7 +500,8 @@
   const enemyTypes = {
     raider: { name: "RAIDER", hp: 40, speed: 82, damage: 6, range: 24, fireRate: 1.2, color: "#e27f6c", reward: 80, radius: 11 },
     gunner: { name: "GUNNER", hp: 50, speed: 48, damage: 7, range: 190, fireRate: 1.8, color: "#dfa96e", reward: 110, radius: 12 },
-    brute: { name: "BRUTE", hp: 110, speed: 32, damage: 14, range: 29, fireRate: 1.9, color: "#c96b62", reward: 170, radius: 17 }
+    brute: { name: "BRUTE", hp: 110, speed: 32, damage: 14, range: 29, fireRate: 1.9, color: "#c96b62", reward: 170, radius: 17 },
+    commander: { name: "COMMANDER", hp: 230, speed: 38, damage: 18, range: 205, fireRate: 1.35, color: "#bd7dd1", reward: 350, radius: 19 }
   };
 
   function distance(x1, y1, x2, y2) {
@@ -525,7 +652,7 @@
 
   function spawnEnemy(type) {
     const profile = enemyTypes[type];
-    const multiplier = 1 + (currentWave - 1) * .18;
+    const multiplier = getCurrentLevel().enemyMultiplier * (1 + (currentWave - 1) * .16);
     const enemy = {
       id: nextEnemyId++,
       type,
@@ -535,6 +662,7 @@
       speed: profile.speed,
       damage: Math.round(profile.damage * multiplier),
       range: profile.range,
+      ranged: type === "gunner" || type === "commander",
       fireRate: profile.fireRate,
       color: profile.color,
       reward: profile.reward,
@@ -863,13 +991,13 @@
       enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
       const target = findNearestRobot(enemy);
       if (!target) return;
-      const range = enemy.range + (enemy.type === "gunner" ? 0 : target.shape === "tank" ? 17 : 14);
+      const range = enemy.range + (enemy.ranged ? 0 : target.shape === "tank" ? 17 : 14);
       const currentDistance = distance(enemy.x, enemy.y, target.x, target.y);
       if (currentDistance > range) {
         const dx = target.x - enemy.x;
         const dy = target.y - enemy.y;
         const length = Math.max(1, Math.hypot(dx, dy));
-        const stopDistance = enemy.type === "gunner" ? enemy.range * .68 : enemy.range + enemy.radius - 3;
+        const stopDistance = enemy.ranged ? enemy.range * .68 : enemy.range + enemy.radius - 3;
         const goalX = target.x - dx / length * stopDistance;
         const goalY = target.y - dy / length * stopDistance;
         enemy.pathTimer -= dt;
@@ -885,7 +1013,7 @@
         const waypoint = enemy.path[0] || { x: goalX, y: goalY };
         moveEntity(enemy, waypoint.x, waypoint.y, enemy.speed, dt);
       } else if (enemy.attackTimer <= 0) {
-        if (enemy.type === "gunner") createProjectile(enemy, target, "enemy", enemy.damage, enemy.color, 230);
+        if (enemy.ranged) createProjectile(enemy, target, "enemy", enemy.damage, enemy.color, enemy.type === "commander" ? 260 : 230);
         else damageRobot(target, enemy.damage);
         enemy.attackTimer = enemy.fireRate;
       }
@@ -932,7 +1060,9 @@
     ctx.strokeStyle = enemy.color;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    if (enemy.type === "brute") {
+    if (enemy.type === "commander") {
+      ctx.roundRect(-20, -17, 40, 34, 7);
+    } else if (enemy.type === "brute") {
       ctx.roundRect(-17, -15, 34, 30, 7);
     } else if (enemy.type === "gunner") {
       ctx.roundRect(-12, -14, 24, 27, 6);
@@ -947,7 +1077,12 @@
     ctx.stroke();
     ctx.fillStyle = enemy.color;
     ctx.fillRect(-6, -3, 12, 3);
-    if (enemy.type === "brute") {
+    if (enemy.type === "commander") {
+      ctx.fillRect(-18, -23, 8, 8);
+      ctx.fillRect(-4, -26, 8, 11);
+      ctx.fillRect(10, -23, 8, 8);
+      ctx.fillRect(12, -5, 15, 5);
+    } else if (enemy.type === "brute") {
       ctx.fillRect(-23, -8, 8, 17);
       ctx.fillRect(15, -8, 8, 17);
     } else if (enemy.type === "gunner") {
