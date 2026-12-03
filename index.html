@@ -52,6 +52,8 @@
       let lastTime = 0;
       let elapsed = 0;
       let nextEnemyId = 1;
+      let audioContext = null;
+      let soundMuted = false;
       const abilityButton = { x: 40, y: 573, width: 152, height: 34 };
       const startButton = { x: 40, y: 573, width: 152, height: 34 };
       const deploymentZone = { x: 82, y: 145, width: 383, height: 482 };
@@ -124,6 +126,29 @@
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.stroke();
+      }
+
+      function initializeAudio() {
+        const AudioContextType = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextType) return;
+        if (!audioContext) audioContext = new AudioContextType();
+        if (audioContext.state === "suspended") audioContext.resume();
+      }
+
+      function playTone(frequency, duration, type = "sine", volume = .025) {
+        if (soundMuted || !audioContext || audioContext.state !== "running") return;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const now = audioContext.currentTime;
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + .015);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration);
       }
 
       function drawGround(time) {
@@ -494,6 +519,7 @@
           unit.dead = true;
           gameMessage = `${unit.name} DESTROYED`;
           addEffect(unit.x, unit.y, "#e27f6c", 52, .8);
+          playTone(105, .28, "sawtooth", .035);
         }
       }
 
@@ -506,6 +532,7 @@
           kills += 1;
           score += enemy.reward;
           addEffect(enemy.x, enemy.y, sourceColor || enemy.color, 34, .48);
+          playTone(520, .11, "triangle", .025);
         }
       }
 
@@ -631,10 +658,12 @@
         waveTimer = .65;
         gameState = "battle";
         gameMessage = `WAVE ${wave} INCOMING`;
+        playTone(360 + wave * 70, .2, "triangle", .035);
       }
 
       function startOperation() {
         if (gameState !== "deployment") return;
+        initializeAudio();
         units.forEach((unit) => {
           unit.startX = unit.x;
           unit.startY = unit.y;
@@ -661,6 +690,7 @@
           unit.dashHit = false;
         });
         startWave(1);
+        playTone(520, .22, "sine", .035);
         announcement.textContent = "Operation started. Move selected robot by clicking the battlefield. Press Q to activate its ability.";
       }
 
@@ -703,6 +733,7 @@
         }
         unit.energy -= unit.energyCost;
         unit.abilityCooldown = unit.shape === "heavy" ? 8 : unit.shape === "scout" ? 7 : 10;
+        playTone(unit.shape === "heavy" ? 180 : unit.shape === "scout" ? 690 : 250, .24, unit.shape === "tank" ? "triangle" : "sine", .04);
 
         if (unit.shape === "heavy") {
           const target = findNearestEnemy(unit, 400);
@@ -779,6 +810,7 @@
         if (livingRobots.length === 0) {
           gameState = "defeat";
           gameMessage = "SQUAD ELIMINATED";
+          playTone(80, .8, "sawtooth", .04);
           announcement.textContent = "Mission failed. All robots have been destroyed. Press R to redeploy.";
           return;
         }
@@ -882,6 +914,8 @@
             gameState = "victory";
             score += 500;
             gameMessage = "OUTPOST SECURED";
+            playTone(660, .18, "triangle", .04);
+            playTone(880, .28, "sine", .035);
             announcement.textContent = `Mission complete. You defeated ${kills} enemies and scored ${score} points. Press R to play again.`;
           } else {
             gameState = "intermission";
