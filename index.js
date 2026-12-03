@@ -1247,6 +1247,7 @@
   }
 
   function drawHeader() {
+    const level = getCurrentLevel();
     const header = ctx.createLinearGradient(0, 0, 0, 94);
     header.addColorStop(0, "#151d1d");
     header.addColorStop(1, "#1c2523");
@@ -1307,7 +1308,6 @@
     ctx.fill();
     const status = gameState === "battle" ? "LIVE" : gameState === "victory" ? "WON" : gameState === "defeat" ? "LOST" : "READY";
     text(status, 1182, 42, 9, "#c8d99a", 800, "left", 1);
-    const level = getCurrentLevel();
     const timerLabel = level.timeLimit
       ? gameState === "battle" || gameState === "intermission"
         ? `TIME ${Math.ceil(levelTimeLeft)}s`
