@@ -1352,12 +1352,18 @@
       text("green zone, then launch.", 40, 288, 8, "#899589", 500);
       roundedRect(startButton.x, startButton.y, startButton.width, startButton.height, 6, "rgba(183, 207, 119, .17)", "rgba(183, 207, 119, .48)");
       text("START OPERATION", startButton.x + startButton.width / 2, startButton.y + startButton.height / 2, 9, "#d7e5b3", 800, "center", .8);
-    } else if (gameState === "victory" || gameState === "defeat") {
-      text("MISSION COMPLETE", 40, 234, 8, "#899487", 700, "left", 1);
-      text(gameState === "victory" ? "Outpost secured" : "Squad eliminated", 40, 256, 10, gameState === "victory" ? "#b9d479" : "#e27f6c", 600);
+    } else if (gameState === "victory") {
+      text(currentLevel === levels.length ? "CAMPAIGN COMPLETE" : "LEVEL CLEARED", 40, 234, 8, "#899487", 700, "left", 1);
+      text(currentLevel === levels.length ? "All five levels complete" : `Next: ${levels[currentLevel].name}`, 40, 256, 9, "#b9d479", 600);
       text(`${score} points  ·  ${kills} kills`, 40, 278, 8, "#899589", 500);
       roundedRect(startButton.x, startButton.y, startButton.width, startButton.height, 6, "rgba(183, 207, 119, .17)", "rgba(183, 207, 119, .48)");
-      text("REDEPLOY", startButton.x + startButton.width / 2, startButton.y + startButton.height / 2, 9, "#d7e5b3", 800, "center", .8);
+      text(currentLevel === levels.length ? "PLAY AGAIN" : "NEXT LEVEL", startButton.x + startButton.width / 2, startButton.y + startButton.height / 2, 9, "#d7e5b3", 800, "center", .8);
+    } else if (gameState === "defeat") {
+      text(gameMessage === "TIME EXPIRED" ? "TIME EXPIRED" : "MISSION FAILED", 40, 234, 8, "#899487", 700, "left", 1);
+      text("Reposition and try again", 40, 256, 10, "#e27f6c", 600);
+      text(`LEVEL ${currentLevel} / ${levels.length}`, 40, 278, 8, "#899589", 500);
+      roundedRect(startButton.x, startButton.y, startButton.width, startButton.height, 6, "rgba(183, 207, 119, .17)", "rgba(183, 207, 119, .48)");
+      text("RETRY LEVEL", startButton.x + startButton.width / 2, startButton.y + startButton.height / 2, 9, "#d7e5b3", 800, "center", .8);
     } else {
       text("COMMAND", 40, 234, 8, "#899487", 700, "left", 1);
       text(gameState === "intermission" ? "Next wave incoming" : "Click map to move", 40, 256, 10, "#dce2d2", 600);
@@ -1413,9 +1419,14 @@
     drawFooter();
     if (gameState === "victory" || gameState === "defeat") {
       roundedRect(425, 280, 430, 122, 12, "rgba(17, 23, 22, .94)", "rgba(221, 226, 204, .22)");
-      text(gameState === "victory" ? "OUTPOST SECURED" : "SQUAD ELIMINATED", 640, 318, 18, gameState === "victory" ? "#c7dc91" : "#e28f7e", 800, "center", 1.4);
+      const resultTitle = gameState === "victory"
+        ? currentLevel === levels.length ? "CAMPAIGN COMPLETE" : `LEVEL ${currentLevel} COMPLETE`
+        : gameMessage === "TIME EXPIRED" ? "TIME EXPIRED" : "SQUAD ELIMINATED";
+      text(resultTitle, 640, 318, 18, gameState === "victory" ? "#c7dc91" : "#e28f7e", 800, "center", 1.4);
       text(`${kills} HOSTILES CLEARED  ·  SCORE ${score}`, 640, 352, 10, "#d4ddcc", 600, "center", 1);
-      text("Press R or choose redeploy to play again", 640, 378, 9, "#8d9a8d", 500, "center");
+      text(gameState === "victory" && currentLevel < levels.length
+        ? `Next mission: ${levels[currentLevel].name}`
+        : gameState === "victory" ? "All five levels conquered" : "Choose retry level to redeploy", 640, 378, 9, "#8d9a8d", 500, "center");
     }
     requestAnimationFrame(render);
   }
