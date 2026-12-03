@@ -107,6 +107,7 @@
   let currentWave = 0;
   let waveTimer = 0;
   let levelTimeLeft = 0;
+  let levelStartScore = 0;
   let waveQueue = [];
   let totalSpawned = 0;
   let score = 0;
@@ -811,12 +812,13 @@
     enemies = [];
     projectiles = [];
     effects = [];
-    score = 0;
+    score = levelStartScore;
     kills = 0;
     totalSpawned = 0;
     currentWave = 0;
     waveQueue = [];
     configureLevel(currentLevel);
+    elapsed = 0;
     units.forEach((unit) => {
       unit.x = unit.startX;
       unit.y = unit.startY;
@@ -842,6 +844,7 @@
   function advanceLevel() {
     if (gameState !== "victory" || currentLevel >= levels.length) return;
     configureLevel(currentLevel + 1);
+    levelStartScore = score;
     enemies = [];
     projectiles = [];
     effects = [];
@@ -849,6 +852,7 @@
     totalSpawned = 0;
     currentWave = 0;
     waveQueue = [];
+    elapsed = 0;
     units.forEach((unit) => {
       unit.x = unit.startX;
       unit.y = unit.startY;
@@ -877,6 +881,7 @@
     projectiles = [];
     effects = [];
     score = 0;
+    levelStartScore = 0;
     kills = 0;
     totalSpawned = 0;
     currentWave = 0;
@@ -1534,7 +1539,12 @@
       startOperation();
       return;
     }
-    if ((gameState === "victory" || gameState === "defeat") && insideRect(point, startButton)) {
+    if (gameState === "victory" && insideRect(point, startButton)) {
+      if (currentLevel === levels.length) restartCampaign();
+      else advanceLevel();
+      return;
+    }
+    if (gameState === "defeat" && insideRect(point, startButton)) {
       restartOperation();
       return;
     }
@@ -1574,7 +1584,8 @@
       startOperation();
       event.preventDefault();
     } else if (key === "r" && (gameState === "victory" || gameState === "defeat")) {
-      restartOperation();
+      if (gameState === "victory" && currentLevel === levels.length) restartCampaign();
+      else restartOperation();
       event.preventDefault();
     } else if (key === "m") {
       soundMuted = !soundMuted;
