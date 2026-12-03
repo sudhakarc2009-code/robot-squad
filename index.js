@@ -45,18 +45,18 @@
     },
     {
       name: "FOUNDRY RUN",
-      description: "FOUNDRY · Hold shifting lanes against heavier gunners",
-      enemyMultiplier: 1.12,
-      timeLimit: 115,
+      description: "FOUNDRY · Hold shifting lanes against medium resistance",
+      enemyMultiplier: .96,
+      timeLimit: 110,
       geometryShift: -18,
       movingObstacles: [
         { x: 600, y: 300, width: 96, height: 18, axis: "x", travel: 60, speed: 1.05 },
         { x: 910, y: 430, width: 82, height: 18, axis: "x", travel: 52, speed: .9 }
       ],
       waves: [
-        ["raider", "gunner", "raider"],
-        ["gunner", "brute", "raider", "gunner"],
-        ["brute", "gunner", "raider", "brute", "gunner"]
+        ["raider", "raider", "gunner"],
+        ["raider", "gunner", "brute", "raider"],
+        ["gunner", "brute", "raider", "gunner", "brute"]
       ]
     },
     {
