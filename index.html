@@ -558,6 +558,10 @@
           unit.shield = 0;
           unit.abilityCooldown = 0;
           unit.attackTimer = .3;
+          unit.manualTarget = null;
+          unit.dashTarget = null;
+          unit.dashUntil = 0;
+          unit.dashHit = false;
         });
         startWave(1);
         announcement.textContent = "Operation started. Move selected robot by clicking the battlefield. Press Q to activate its ability.";
@@ -583,6 +587,10 @@
           unit.shield = 0;
           unit.abilityCooldown = 0;
           unit.attackTimer = .3;
+          unit.manualTarget = null;
+          unit.dashTarget = null;
+          unit.dashUntil = 0;
+          unit.dashHit = false;
         });
         selectedUnit = 0;
         gameState = "deployment";
@@ -1078,7 +1086,7 @@
         if (index < 0 || index >= units.length || !isAlive(units[index])) return;
         selectedUnit = index;
         const unit = units[index];
-        announcement.textContent = `${unit.name}, ${unit.role}. Ability: ${unit.ability}. Health: ${unit.hp} of ${unit.maxHp}. Mobility: ${unit.movement}, ${unit.speed} meters per second.`;
+        announcement.textContent = `${unit.name}, ${unit.role}. Ability: ${unit.ability}. Health: ${Math.ceil(unit.hp)} of ${unit.maxHp}. Mobility: ${unit.movement}, ${unit.speed} meters per second.`;
       }
 
       canvas.addEventListener("pointermove", (event) => {
