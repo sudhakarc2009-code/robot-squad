@@ -385,7 +385,9 @@
         if (deploymentOnly && (x < deploymentZone.x + radius || x > deploymentZone.x + deploymentZone.width - radius || y < deploymentZone.y + radius || y > deploymentZone.y + deploymentZone.height - radius)) return false;
         if (obstacles.some((obstacle) => circleHitsRect(x, y, radius, obstacle))) return false;
 
-        const others = [...units.filter((unit) => unit !== entity && isAlive(unit)), ...enemies.filter((enemy) => enemy !== entity && isAlive(enemy))];
+        const others = entity.id
+          ? units.filter((unit) => isAlive(unit))
+          : [...units.filter((unit) => unit !== entity && isAlive(unit)), ...enemies.filter((enemy) => enemy !== entity && isAlive(enemy))];
         return !others.some((other) => distance(x, y, other.x, other.y) < radius + (other.radius || (other.shape === "tank" ? 17 : 14)));
       }
 
@@ -505,6 +507,10 @@
           attackTimer: .6 + Math.random() * .5,
           x: 0,
           y: 0,
+          path: [],
+          pathTimer: 0,
+          pathGoalX: 0,
+          pathGoalY: 0,
           dead: false,
           hitFlash: 0,
           markedUntil: 0
@@ -524,6 +530,76 @@
         }
         enemies.push(enemy);
         totalSpawned += 1;
+      }
+
+      function findEnemyPath(enemy, targetX, targetY) {
+        const cellSize = 32;
+        const minX = 40;
+        const minY = 124;
+        const columns = 38;
+        const rows = 17;
+        const total = columns * rows;
+        const toCell = (x, y) => ({
+          column: Math.max(0, Math.min(columns - 1, Math.round((x - minX) / cellSize))),
+          row: Math.max(0, Math.min(rows - 1, Math.round((y - minY) / cellSize)))
+        });
+        const pointAt = (column, row) => ({ x: minX + column * cellSize, y: minY + row * cellSize });
+        const indexAt = (column, row) => row * columns + column;
+        const isWalkable = (column, row) => {
+          if (column < 0 || column >= columns || row < 0 || row >= rows) return false;
+          const point = pointAt(column, row);
+          if (point.x < 32 + enemy.radius || point.x > WIDTH - 32 - enemy.radius || point.y < 112 + enemy.radius || point.y > HEIGHT - 55 - enemy.radius) return false;
+          return !obstacles.some((obstacle) => circleHitsRect(point.x, point.y, enemy.radius, obstacle));
+        };
+        const start = toCell(enemy.x, enemy.y);
+        const startIndex = indexAt(start.column, start.row);
+        const parents = new Int32Array(total);
+        parents.fill(-2);
+        parents[startIndex] = -1;
+        const queue = new Int32Array(total);
+        let queueStart = 0;
+        let queueEnd = 0;
+        queue[queueEnd++] = startIndex;
+        const destination = toCell(targetX, targetY);
+        const destinationIndex = indexAt(destination.column, destination.row);
+        const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+        let bestIndex = startIndex;
+        let bestDistance = distance(enemy.x, enemy.y, targetX, targetY);
+
+        while (queueStart < queueEnd) {
+          const currentIndex = queue[queueStart++];
+          const row = Math.floor(currentIndex / columns);
+          const column = currentIndex % columns;
+          const currentPoint = pointAt(column, row);
+          const currentDistance = distance(currentPoint.x, currentPoint.y, targetX, targetY);
+          if (currentDistance < bestDistance) {
+            bestDistance = currentDistance;
+            bestIndex = currentIndex;
+          }
+          if (currentIndex === destinationIndex && isWalkable(destination.column, destination.row)) {
+            bestIndex = currentIndex;
+            break;
+          }
+
+          directions.forEach(([deltaColumn, deltaRow]) => {
+            const nextColumn = column + deltaColumn;
+            const nextRow = row + deltaRow;
+            if (!isWalkable(nextColumn, nextRow)) return;
+            if (deltaColumn !== 0 && deltaRow !== 0 &&
+                (!isWalkable(column + deltaColumn, row) || !isWalkable(column, row + deltaRow))) return;
+            const nextIndex = indexAt(nextColumn, nextRow);
+            if (parents[nextIndex] !== -2) return;
+            parents[nextIndex] = currentIndex;
+            queue[queueEnd++] = nextIndex;
+          });
+        }
+
+        const path = [];
+        for (let index = bestIndex; index >= 0 && index !== startIndex; index = parents[index]) {
+          path.push(pointAt(index % columns, Math.floor(index / columns)));
+        }
+        path.reverse();
+        return path;
       }
 
       function startWave(wave) {
@@ -750,13 +826,24 @@
           const range = enemy.range + (enemy.type === "gunner" ? 0 : target.shape === "tank" ? 17 : 14);
           const currentDistance = distance(enemy.x, enemy.y, target.x, target.y);
           if (currentDistance > range) {
-            const stopDistance = enemy.type === "gunner" ? enemy.range * .68 : range - 1;
             const dx = target.x - enemy.x;
             const dy = target.y - enemy.y;
             const length = Math.max(1, Math.hypot(dx, dy));
-            const moveX = target.x - dx / length * stopDistance;
-            const moveY = target.y - dy / length * stopDistance;
-            moveEntity(enemy, moveX, moveY, enemy.speed, dt);
+            const stopDistance = enemy.type === "gunner" ? enemy.range * .68 : enemy.range + enemy.radius - 3;
+            const goalX = target.x - dx / length * stopDistance;
+            const goalY = target.y - dy / length * stopDistance;
+            enemy.pathTimer -= dt;
+            if (enemy.pathTimer <= 0 || distance(enemy.pathGoalX, enemy.pathGoalY, goalX, goalY) > 60) {
+              enemy.path = findEnemyPath(enemy, goalX, goalY);
+              enemy.pathGoalX = goalX;
+              enemy.pathGoalY = goalY;
+              enemy.pathTimer = .55;
+            }
+            while (enemy.path.length > 0 && distance(enemy.x, enemy.y, enemy.path[0].x, enemy.path[0].y) < 14) {
+              enemy.path.shift();
+            }
+            const waypoint = enemy.path[0] || { x: goalX, y: goalY };
+            moveEntity(enemy, waypoint.x, waypoint.y, enemy.speed, dt);
           } else if (enemy.attackTimer <= 0) {
             if (enemy.type === "gunner") createProjectile(enemy, target, "enemy", enemy.damage, enemy.color, 230);
             else damageRobot(target, enemy.damage);
