@@ -34,8 +34,8 @@
       timeLimit: 110,
       geometryShift: 16,
       movingObstacles: [
-        { x: 620, y: 184, width: 108, height: 18, axis: "y", travel: 66, speed: .85 },
-        { x: 850, y: 480, width: 92, height: 18, axis: "x", travel: 58, speed: .72 }
+        { x: 610, y: 325, width: 108, height: 18, axis: "x", travel: 55, speed: .85 },
+        { x: 850, y: 435, width: 92, height: 18, axis: "y", travel: 55, speed: .72 }
       ],
       waves: [
         ["raider", "raider", "gunner"],
@@ -50,7 +50,7 @@
       timeLimit: 115,
       geometryShift: -18,
       movingObstacles: [
-        { x: 680, y: 270, width: 96, height: 18, axis: "y", travel: 72, speed: 1.05 },
+        { x: 600, y: 300, width: 96, height: 18, axis: "x", travel: 60, speed: 1.05 },
         { x: 910, y: 430, width: 82, height: 18, axis: "x", travel: 52, speed: .9 }
       ],
       waves: [
@@ -66,9 +66,9 @@
       timeLimit: 110,
       geometryShift: 24,
       movingObstacles: [
-        { x: 600, y: 220, width: 104, height: 18, axis: "y", travel: 76, speed: 1.15 },
+        { x: 600, y: 300, width: 104, height: 18, axis: "x", travel: 60, speed: 1.15 },
         { x: 820, y: 370, width: 100, height: 18, axis: "x", travel: 66, speed: 1.05 },
-        { x: 990, y: 520, width: 84, height: 18, axis: "y", travel: 48, speed: .95 }
+        { x: 950, y: 430, width: 80, height: 18, axis: "x", travel: 50, speed: .95 }
       ],
       waves: [
         ["raider", "raider", "gunner", "raider"],
@@ -83,9 +83,9 @@
       timeLimit: 120,
       geometryShift: -26,
       movingObstacles: [
-        { x: 640, y: 205, width: 112, height: 18, axis: "y", travel: 82, speed: 1.1 },
-        { x: 850, y: 350, width: 98, height: 18, axis: "x", travel: 70, speed: 1.2 },
-        { x: 1010, y: 515, width: 86, height: 18, axis: "y", travel: 54, speed: 1 }
+        { x: 610, y: 300, width: 110, height: 18, axis: "x", travel: 60, speed: 1.1 },
+        { x: 820, y: 380, width: 98, height: 18, axis: "x", travel: 50, speed: 1.2 },
+        { x: 1030, y: 380, width: 80, height: 18, axis: "y", travel: 45, speed: 1 }
       ],
       waves: [
         ["raider", "gunner", "brute", "raider"],
@@ -1290,7 +1290,7 @@
 
     roundedRect(824, 23, 96, 39, 7, "rgba(235, 239, 218, .055)", "rgba(235, 239, 218, .1)");
     text("WAVE", 838, 35, 8, "#849184", 700, "left", 1);
-    text(`${Math.min(currentWave || 1, 3)} / 3`, 906, 47, 12, "#dfe7d2", 700, "right", .4);
+    text(`${Math.min(currentWave || 1, level.waves.length)} / ${level.waves.length}`, 906, 47, 12, "#dfe7d2", 700, "right", .4);
 
     roundedRect(932, 23, 105, 39, 7, "rgba(235, 239, 218, .055)", "rgba(235, 239, 218, .1)");
     text("HOSTILES", 944, 35, 8, "#849184", 700, "left", .7);
@@ -1595,6 +1595,7 @@
     }
   });
 
+  configureLevel(currentLevel);
   window.addEventListener("resize", resize);
   resize();
   requestAnimationFrame(render);
