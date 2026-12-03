@@ -767,9 +767,7 @@
 
   function startWave(wave) {
     currentWave = wave;
-    if (wave === 1) waveQueue = ["raider", "raider", "gunner"];
-    else if (wave === 2) waveQueue = ["raider", "gunner", "raider", "brute", "gunner"];
-    else waveQueue = ["raider", "gunner", "brute", "raider", "gunner", "brute"];
+    waveQueue = getCurrentLevel().waves[wave - 1].slice();
     waveTimer = .65;
     gameState = "battle";
     gameMessage = `WAVE ${wave} INCOMING`;
@@ -785,10 +783,10 @@
       unit.moveX = unit.x;
       unit.moveY = unit.y;
     });
-    score = 0;
     kills = 0;
     totalSpawned = 0;
     elapsed = 0;
+    levelTimeLeft = getCurrentLevel().timeLimit;
     enemies = [];
     projectiles = [];
     effects = [];
@@ -818,6 +816,7 @@
     totalSpawned = 0;
     currentWave = 0;
     waveQueue = [];
+    configureLevel(currentLevel);
     units.forEach((unit) => {
       unit.x = unit.startX;
       unit.y = unit.startY;
@@ -836,8 +835,75 @@
     });
     selectedUnit = 0;
     gameState = "deployment";
+    gameMessage = currentLevel === 1 ? "DRAG YOUR ROBOTS INTO POSITION" : `DEPLOY FOR LEVEL ${currentLevel}`;
+    announcement.textContent = `Level ${currentLevel}: ${getCurrentLevel().name}. Drag your robots into position.`;
+  }
+
+  function advanceLevel() {
+    if (gameState !== "victory" || currentLevel >= levels.length) return;
+    configureLevel(currentLevel + 1);
+    enemies = [];
+    projectiles = [];
+    effects = [];
+    kills = 0;
+    totalSpawned = 0;
+    currentWave = 0;
+    waveQueue = [];
+    units.forEach((unit) => {
+      unit.x = unit.startX;
+      unit.y = unit.startY;
+      unit.moveX = unit.x;
+      unit.moveY = unit.y;
+      unit.hp = unit.maxHp;
+      unit.energy = unit.maxEnergy;
+      unit.dead = false;
+      unit.shield = 0;
+      unit.abilityCooldown = 0;
+      unit.attackTimer = .3;
+      unit.manualTarget = null;
+      unit.dashTarget = null;
+      unit.dashUntil = 0;
+      unit.dashHit = false;
+    });
+    selectedUnit = 0;
+    gameState = "deployment";
+    gameMessage = `DEPLOY FOR LEVEL ${currentLevel}`;
+    announcement.textContent = `Level ${currentLevel}: ${getCurrentLevel().name}. ${getCurrentLevel().description}`;
+  }
+
+  function restartCampaign() {
+    configureLevel(1);
+    enemies = [];
+    projectiles = [];
+    effects = [];
+    score = 0;
+    kills = 0;
+    totalSpawned = 0;
+    currentWave = 0;
+    waveQueue = [];
+    units.forEach((unit, index) => {
+      unit.x = initialRobotPositions[index].x;
+      unit.y = initialRobotPositions[index].y;
+      unit.startX = unit.x;
+      unit.startY = unit.y;
+      unit.moveX = unit.x;
+      unit.moveY = unit.y;
+      unit.hp = unit.maxHp;
+      unit.energy = unit.maxEnergy;
+      unit.dead = false;
+      unit.shield = 0;
+      unit.abilityCooldown = 0;
+      unit.attackTimer = .3;
+      unit.manualTarget = null;
+      unit.dashTarget = null;
+      unit.dashUntil = 0;
+      unit.dashHit = false;
+    });
+    selectedUnit = 0;
+    elapsed = 0;
+    gameState = "deployment";
     gameMessage = "DRAG YOUR ROBOTS INTO POSITION";
-    announcement.textContent = "Deployment ready. Drag each robot to position your squad.";
+    announcement.textContent = "Campaign restarted. Drag each robot to position your squad.";
   }
 
   function castAbility(unit = units[selectedUnit]) {
