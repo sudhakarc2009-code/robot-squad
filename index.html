@@ -21,9 +21,10 @@
       const canvas = document.getElementById("battlefield");
       const ctx = canvas.getContext("2d");
       const announcement = document.getElementById("unit-announcement");
+      const sparkColor = getComputedStyle(document.documentElement).getPropertyValue("--spark-color").trim() || "#3B82F6";
       const units = [
         { name: "VANGUARD", role: "ASSAULT // FRONTLINE", ability: "BREACH CHARGE", movement: "BALANCED", speed: 3.2, x: 222, y: 334, startX: 222, startY: 334, color: "#b9d479", number: "01", shape: "heavy", hp: 120, maxHp: 120, energy: 100, maxEnergy: 100, energyCost: 35, abilityCooldown: 0, attackRange: 225, damage: 24, fireRate: .7, attackTimer: 0, moveX: 222, moveY: 334, shield: 0, shieldUntil: 0, dead: false },
-        { name: "SPARK", role: "SCOUT // RECON", ability: "PULSE SCAN", movement: "HOVER", speed: 5.4, x: 320, y: 492, startX: 320, startY: 492, color: "#3B82F6", number: "02", shape: "scout", hp: 75, maxHp: 75, energy: 100, maxEnergy: 100, energyCost: 30, abilityCooldown: 0, attackRange: 205, damage: 13, fireRate: .46, attackTimer: 0, moveX: 320, moveY: 492, shield: 0, shieldUntil: 0, dead: false },
+        { name: "SPARK", role: "SCOUT // RECON", ability: "PULSE SCAN", movement: "HOVER", speed: 5.4, x: 320, y: 492, startX: 320, startY: 492, color: sparkColor, number: "02", shape: "scout", hp: 75, maxHp: 75, energy: 100, maxEnergy: 100, energyCost: 30, abilityCooldown: 0, attackRange: 205, damage: 13, fireRate: .46, attackTimer: 0, moveX: 320, moveY: 492, shield: 0, shieldUntil: 0, dead: false },
         { name: "BULWARK", role: "DEFENDER // SUPPORT", ability: "AEGIS SHIELD", movement: "TREADS", speed: 2.1, x: 242, y: 550, startX: 242, startY: 550, color: "#c5a873", number: "03", shape: "tank", hp: 180, maxHp: 180, energy: 100, maxEnergy: 100, energyCost: 40, abilityCooldown: 0, attackRange: 185, damage: 22, fireRate: .9, attackTimer: 0, moveX: 242, moveY: 550, shield: 0, shieldUntil: 0, dead: false }
       ];
 

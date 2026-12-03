@@ -3,6 +3,7 @@
   font-family: "Segoe UI", Arial, sans-serif;
   background: #111719;
   color: #e7ece3;
+  --spark-color: #3B82F6;
 }
 
 * {
