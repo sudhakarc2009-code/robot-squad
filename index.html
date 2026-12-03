@@ -56,8 +56,9 @@
       let nextEnemyId = 1;
       let audioContext = null;
       let soundMuted = false;
-      const abilityButton = { x: 40, y: 573, width: 152, height: 34 };
-      const startButton = { x: 40, y: 573, width: 152, height: 34 };
+      const abilityButton = { x: 40, y: 317, width: 152, height: 34 };
+      const startButton = { x: 40, y: 317, width: 152, height: 34 };
+      const robotSelectionButtons = units.map((_, index) => ({ x: 506 + index * 106, y: 65, width: 100, height: 24 }));
       const deploymentZone = { x: 82, y: 145, width: 383, height: 482 };
       const obstacles = [
         { x: 549, y: 188, width: 130, height: 102 },
@@ -1041,6 +1042,26 @@
 
         text("DUSTBOWL RIDGE", 661, 33, 11, "#e6e9dc", 700, "center", 1.4);
 
+        robotSelectionButtons.forEach((button, index) => {
+          const unit = units[index];
+          roundedRect(
+            button.x, button.y, button.width, button.height, 5,
+            selectedUnit === index ? "rgba(183, 207, 119, .16)" : "rgba(235, 239, 218, .045)",
+            selectedUnit === index ? "rgba(183, 207, 119, .42)" : "rgba(235, 239, 218, .12)"
+          );
+          ctx.beginPath();
+          ctx.arc(button.x + 10, button.y + 9, 3, 0, Math.PI * 2);
+          ctx.fillStyle = unit.color;
+          ctx.fill();
+          text(unit.name, button.x + 18, button.y + 9, 8, selectedUnit === index ? "#e5ebd9" : "#a0aa9a", selectedUnit === index ? 700 : 500, "left", .35);
+          if (gameState === "deployment") {
+            text(`KEY ${index + 1}`, button.x + button.width - 6, button.y + 9, 6, "#68746c", 500, "right", .2);
+          } else {
+            roundedRect(button.x + 8, button.y + 18, button.width - 16, 2, 1, "rgba(226, 232, 213, .12)", null);
+            roundedRect(button.x + 8, button.y + 18, (button.width - 16) * unit.hp / unit.maxHp, 2, 1, unit.dead ? "#57423e" : unit.color, null);
+          }
+        });
+
         roundedRect(824, 23, 96, 39, 7, "rgba(235, 239, 218, .055)", "rgba(235, 239, 218, .1)");
         text("WAVE", 838, 35, 8, "#849184", 700, "left", 1);
         text(`${Math.min(currentWave || 1, 3)} / 3`, 906, 47, 12, "#dfe7d2", 700, "right", .4);
@@ -1063,36 +1084,11 @@
       }
 
       function drawSidebar() {
-        roundedRect(24, 116, 184, 159, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
-        text("ROBOT SELECTION", 40, 139, 9, "#cbd2c0", 700, "left", 1.2);
-        text("CHOOSE A UNIT", 40, 157, 8, "#7f8a7f", 600, "left", 1.1);
-        line(40, 172, 192, 172, "rgba(220, 225, 203, .12)");
-
-        units.forEach((unit, index) => {
-          const rowY = 195 + index * 22;
-          ctx.beginPath();
-          ctx.arc(45, rowY, 3, 0, Math.PI * 2);
-          ctx.fillStyle = unit.color;
-          ctx.fill();
-          text(unit.name, 56, rowY, 9, selectedUnit === index ? "#e5ebd9" : "#a0aa9a", selectedUnit === index ? 700 : 500, "left", .5);
-          if (gameState !== "deployment") {
-            roundedRect(157, rowY - 3, 31, 6, 3, "rgba(226, 232, 213, .12)", null);
-            roundedRect(157, rowY - 3, 31 * unit.hp / unit.maxHp, 6, 3, unit.dead ? "#57423e" : unit.color, null);
-          } else {
-            text(`KEY ${index + 1}`, 183, rowY, 7, "#68746c", 500, "right", .3);
-          }
-        });
-
-        roundedRect(24, 289, 184, 69, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
-        text("OBJECTIVE", 40, 309, 8, "#899487", 700, "left", 1.2);
-        text("Secure Outpost 7", 40, 330, 11, "#dce2d2", 600);
-        text(gameState === "deployment" ? "SURVIVE 3 ENEMY WAVES" : `WAVE ${Math.min(currentWave, 3)} / 3   ·   ${kills} KILLS`, 40, 346, 8, "#7c897f", 500, "left", .4);
-
-        roundedRect(24, 372, 184, 84, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
-        text("MISSION STATUS", 40, 392, 8, "#899487", 700, "left", 1);
-        text(gameMessage, 40, 414, 9, gameState === "victory" ? "#b9d479" : "#cbd4c3", 600);
+        roundedRect(24, 116, 184, 84, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
+        text("MISSION STATUS", 40, 136, 8, "#899487", 700, "left", 1);
+        text(gameMessage, 40, 158, 9, gameState === "victory" ? "#b9d479" : "#cbd4c3", 600);
         const progress = totalSpawned ? `${kills} / ${totalSpawned} HOSTILES CLEARED` : "ENEMY WAVES APPROACHING";
-        text(gameState === "deployment" ? "RAIDERS · GUNNERS · BRUTES" : progress, 40, 435, 7, "#7c897f", 500, "left", .3);
+        text(gameState === "deployment" ? "RAIDERS · GUNNERS · BRUTES" : progress, 40, 179, 7, "#7c897f", 500, "left", .3);
       }
 
       function drawSelectionCard() {
@@ -1120,25 +1116,25 @@
       }
 
       function drawCommandPanel() {
-        roundedRect(24, 470, 184, 158, 9, "rgba(22, 29, 27, .9)", "rgba(221, 226, 204, .13)");
+        roundedRect(24, 214, 184, 158, 9, "rgba(22, 29, 27, .9)", "rgba(221, 226, 204, .13)");
         if (gameState === "deployment") {
-          text("DEPLOYMENT", 40, 490, 8, "#899487", 700, "left", 1);
-          text("Place your squad", 40, 512, 10, "#dce2d2", 600);
-          text("Drag robots inside the", 40, 531, 8, "#899589", 500);
-          text("green zone, then launch.", 40, 544, 8, "#899589", 500);
+          text("DEPLOYMENT", 40, 234, 8, "#899487", 700, "left", 1);
+          text("Place your squad", 40, 256, 10, "#dce2d2", 600);
+          text("Drag robots inside the", 40, 275, 8, "#899589", 500);
+          text("green zone, then launch.", 40, 288, 8, "#899589", 500);
           roundedRect(startButton.x, startButton.y, startButton.width, startButton.height, 6, "rgba(183, 207, 119, .17)", "rgba(183, 207, 119, .48)");
           text("START OPERATION", startButton.x + startButton.width / 2, startButton.y + startButton.height / 2, 9, "#d7e5b3", 800, "center", .8);
         } else if (gameState === "victory" || gameState === "defeat") {
-          text("MISSION COMPLETE", 40, 490, 8, "#899487", 700, "left", 1);
-          text(gameState === "victory" ? "Outpost secured" : "Squad eliminated", 40, 512, 10, gameState === "victory" ? "#b9d479" : "#e27f6c", 600);
-          text(`${score} points  ·  ${kills} kills`, 40, 534, 8, "#899589", 500);
+          text("MISSION COMPLETE", 40, 234, 8, "#899487", 700, "left", 1);
+          text(gameState === "victory" ? "Outpost secured" : "Squad eliminated", 40, 256, 10, gameState === "victory" ? "#b9d479" : "#e27f6c", 600);
+          text(`${score} points  ·  ${kills} kills`, 40, 278, 8, "#899589", 500);
           roundedRect(startButton.x, startButton.y, startButton.width, startButton.height, 6, "rgba(183, 207, 119, .17)", "rgba(183, 207, 119, .48)");
           text("REDEPLOY", startButton.x + startButton.width / 2, startButton.y + startButton.height / 2, 9, "#d7e5b3", 800, "center", .8);
         } else {
-          text("COMMAND", 40, 490, 8, "#899487", 700, "left", 1);
-          text(gameState === "intermission" ? "Next wave incoming" : "Click map to move", 40, 512, 10, "#dce2d2", 600);
-          text("Select a robot · Q ability", 40, 533, 8, "#899589", 500);
-          text("1 2 3 to switch units", 40, 547, 8, "#899589", 500);
+          text("COMMAND", 40, 234, 8, "#899487", 700, "left", 1);
+          text(gameState === "intermission" ? "Next wave incoming" : "Click map to move", 40, 256, 10, "#dce2d2", 600);
+          text("Select a robot · Q ability", 40, 277, 8, "#899589", 500);
+          text("1 2 3 to switch units", 40, 291, 8, "#899589", 500);
           const unit = units[selectedUnit];
           abilityButton.disabled = !isAlive(unit) || gameState !== "battle" || unit.energy < unit.energyCost || unit.abilityCooldown > 0;
           roundedRect(abilityButton.x, abilityButton.y, abilityButton.width, abilityButton.height, 6, abilityButton.disabled ? "rgba(226, 232, 213, .05)" : "rgba(121, 184, 194, .15)", abilityButton.disabled ? "rgba(226, 232, 213, .1)" : "rgba(121, 184, 194, .4)");
@@ -1254,7 +1250,8 @@
         hoveredUnit = unitAt(point);
         const onButton = (gameState === "deployment" && insideRect(point, startButton)) ||
           ((gameState === "victory" || gameState === "defeat") && insideRect(point, startButton)) ||
-          (gameState === "battle" && insideRect(point, abilityButton));
+          (gameState === "battle" && insideRect(point, abilityButton)) ||
+          robotSelectionButtons.some((button) => insideRect(point, button));
         canvas.style.cursor = hoveredUnit >= 0 || onButton ? "pointer" : gameState === "battle" ? "crosshair" : "default";
       });
 
@@ -1266,6 +1263,13 @@
         const point = canvasPoint(event);
         pointerDownPoint = point;
         dragMoved = false;
+        const selectedButton = robotSelectionButtons.findIndex((button) => insideRect(point, button));
+        if (selectedButton >= 0) {
+          selectUnit(selectedButton);
+          pointerDownPoint = null;
+          canvas.focus();
+          return;
+        }
         const index = unitAt(point);
         if (index >= 0) {
           selectUnit(index);
