@@ -22,10 +22,9 @@
       const ctx = canvas.getContext("2d");
       const announcement = document.getElementById("unit-announcement");
       const units = [
-        { name: "VANGUARD", role: "ASSAULT // FRONTLINE", x: 222, y: 334, color: "#b9d479", number: "01", shape: "heavy", hp: 100 },
-        { name: "SPARK", role: "SCOUT // RECON", x: 320, y: 492, color: "#77c9b0", number: "02", shape: "scout", hp: 84 },
-        { name: "BULWARK", role: "DEFENDER // SUPPORT", x: 192, y: 544, color: "#c5a873", number: "03", shape: "heavy", hp: 100 },
-        { name: "PIXEL", role: "ENGINEER // UTILITY", x: 394, y: 385, color: "#91b8cb", number: "04", shape: "scout", hp: 92 }
+        { name: "VANGUARD", role: "ASSAULT // FRONTLINE", ability: "BREACH CHARGE", movement: "BALANCED", speed: 3.2, x: 222, y: 334, color: "#b9d479", number: "01", shape: "heavy", hp: 120, maxHp: 120 },
+        { name: "SPARK", role: "SCOUT // RECON", ability: "PULSE SCAN", movement: "HOVER", speed: 5.4, x: 320, y: 492, color: "#77c9b0", number: "02", shape: "scout", hp: 75, maxHp: 75 },
+        { name: "BULWARK", role: "DEFENDER // SUPPORT", ability: "AEGIS SHIELD", movement: "HEAVY TREADS", speed: 2.1, x: 192, y: 544, color: "#c5a873", number: "03", shape: "tank", hp: 180, maxHp: 180 }
       ];
 
       let selectedUnit = 0;
@@ -277,25 +276,34 @@
         ctx.ellipse(0, 20, 22, 7, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        roundedRect(-19, 8, 14, 15, 4, "#252c28", "#78806b");
-        roundedRect(5, 8, 14, 15, 4, "#252c28", "#78806b");
-        line(-12, 12, -12, 19, accent, 2);
-        line(12, 12, 12, 19, accent, 2);
-        roundedRect(-17, -10, 34, 23, 7, "#626b5b", "#9aa087");
-        roundedRect(-13, -7, 26, 15, 4, "#454e46", "#7d8674");
-        roundedRect(-12, -25, 24, 20, 6, "#737c68", "#b1b59a");
+        const isTank = unit.shape === "tank";
+        const legWidth = isTank ? 16 : 14;
+        const legLeft = isTank ? -22 : -19;
+        const legRight = isTank ? 6 : 5;
+        roundedRect(legLeft, 7, legWidth, 17, 5, "#252c28", "#78806b");
+        roundedRect(legRight, 7, legWidth, 17, 5, "#252c28", "#78806b");
+        line(legLeft + 4, 12, legLeft + 4, 20, accent, 2);
+        line(legRight + legWidth - 4, 12, legRight + legWidth - 4, 20, accent, 2);
+        const bodyWidth = isTank ? 42 : 34;
+        roundedRect(-bodyWidth / 2, -10, bodyWidth, 23, 7, "#626b5b", "#9aa087");
+        roundedRect(-bodyWidth / 2 + 4, -7, bodyWidth - 8, 15, 4, "#454e46", "#7d8674");
+        roundedRect(isTank ? -14 : -12, -26, isTank ? 28 : 24, 21, 6, "#737c68", "#b1b59a");
         roundedRect(-8, -20, 16, 7, 2, "#202b2a", "#44534a");
         roundedRect(-5, -18, 10, 3, 1, accent, null);
         ctx.beginPath();
         ctx.arc(0, -14.5, 1.5, 0, Math.PI * 2);
         ctx.fillStyle = "#eff0d0";
         ctx.fill();
-        roundedRect(-23, -4, 8, 13, 3, "#525b50", "#848a74");
-        roundedRect(15, -4, 8, 13, 3, "#525b50", "#848a74");
+        roundedRect(isTank ? -27 : -23, -4, 8, isTank ? 16 : 13, 3, "#525b50", "#848a74");
+        roundedRect(isTank ? 19 : 15, -4, 8, isTank ? 16 : 13, 3, "#525b50", "#848a74");
         if (unit.shape === "heavy") {
           roundedRect(17, -12, 14, 5, 2, "#3d453e", "#8a927a");
           line(28, -10, 35, -10, "#adb397", 2);
           roundedRect(-7, 13, 14, 4, 2, accent, null);
+        } else if (isTank) {
+          roundedRect(-12, -4, 24, 10, 3, "#4e584c", "#929780");
+          roundedRect(-8, -2, 16, 4, 2, accent, null);
+          line(0, -26, 0, -31, "#a9aa91", 2);
         } else {
           ctx.beginPath();
           ctx.arc(0, -28, 4, 0, Math.PI * 2);
@@ -341,7 +349,7 @@
 
         roundedRect(1000, 23, 104, 39, 7, "rgba(235, 239, 218, .055)", "rgba(235, 239, 218, .1)");
         text("SQUAD", 1015, 35, 8, "#849184", 700, "left", 1);
-        text("04 / 04", 1089, 47, 12, "#dfe7d2", 700, "right", .5);
+        text("03 / 03", 1089, 47, 12, "#dfe7d2", 700, "right", .5);
 
         roundedRect(1116, 23, 136, 39, 7, "rgba(183, 207, 119, .13)", "rgba(183, 207, 119, .32)");
         ctx.beginPath();
@@ -353,17 +361,17 @@
 
       function drawSidebar() {
         roundedRect(24, 116, 184, 159, 9, "rgba(22, 29, 27, .88)", "rgba(221, 226, 204, .13)");
-        text("DEPLOYMENT", 40, 139, 9, "#cbd2c0", 700, "left", 1.4);
-        text("YOUR SQUAD", 40, 157, 8, "#7f8a7f", 600, "left", 1.1);
+        text("ROBOT SELECTION", 40, 139, 9, "#cbd2c0", 700, "left", 1.2);
+        text("CHOOSE A UNIT", 40, 157, 8, "#7f8a7f", 600, "left", 1.1);
         line(40, 172, 192, 172, "rgba(220, 225, 203, .12)");
 
         units.forEach((unit, index) => {
-          const rowY = 191 + index * 19;
+          const rowY = 195 + index * 22;
           ctx.beginPath();
           ctx.arc(45, rowY, 3, 0, Math.PI * 2);
           ctx.fillStyle = unit.color;
           ctx.fill();
-          text(unit.name, 56, rowY, 9, selectedUnit === index ? "#e5ebd9" : "#a0aa9a", selectedUnit === index ? 700 : 500, "left", .6);
+          text(unit.name, 56, rowY, 9, selectedUnit === index ? "#e5ebd9" : "#a0aa9a", selectedUnit === index ? 700 : 500, "left", .5);
           text(`KEY ${index + 1}`, 183, rowY, 7, "#68746c", 500, "right", .35);
         });
 
@@ -380,16 +388,20 @@
 
       function drawSelectionCard() {
         const unit = units[selectedUnit];
-        roundedRect(1002, 516, 234, 132, 9, "rgba(21, 28, 26, .92)", "rgba(221, 226, 204, .16)");
-        roundedRect(1018, 532, 35, 35, 8, "rgba(183, 207, 119, .14)", "rgba(183, 207, 119, .35)");
-        text(unit.number, 1035, 550, 12, unit.color, 800, "center", 1);
-        text(unit.name, 1065, 540, 12, "#e8ecdf", 800, "left", 1.1);
-        text(unit.role, 1065, 557, 8, "#899589", 600, "left", .7);
-        line(1018, 580, 1220, 580, "rgba(220, 225, 203, .12)");
-        text("UNIT INTEGRITY", 1018, 598, 8, "#899487", 700, "left", 1);
-        roundedRect(1018, 610, 164, 5, 3, "rgba(226, 232, 213, .13)", null);
-        roundedRect(1018, 610, 164 * unit.hp / 100, 5, 3, unit.color, null);
-        text(`${unit.hp}%`, 1219, 612, 9, "#dce3d2", 700, "right");
+        roundedRect(1002, 493, 234, 165, 9, "rgba(21, 28, 26, .92)", "rgba(221, 226, 204, .16)");
+        roundedRect(1018, 509, 35, 35, 8, "rgba(183, 207, 119, .14)", "rgba(183, 207, 119, .35)");
+        text(unit.number, 1035, 527, 12, unit.color, 800, "center", 1);
+        text(unit.name, 1065, 517, 12, "#e8ecdf", 800, "left", 1.1);
+        text(unit.role, 1065, 534, 8, "#899589", 600, "left", .7);
+        line(1018, 554, 1220, 554, "rgba(220, 225, 203, .12)");
+        text("SPECIAL ABILITY", 1018, 568, 8, "#899487", 700, "left", .9);
+        text(unit.ability, 1018, 582, 9, unit.color, 700, "left", .6);
+        text("MOBILITY", 1219, 568, 8, "#899487", 700, "right", .9);
+        text(`${unit.movement} · ${unit.speed.toFixed(1)} m/s`, 1219, 582, 8, "#dce3d2", 600, "right", .3);
+        text("HEALTH", 1018, 605, 8, "#899487", 700, "left", .9);
+        text(`${unit.hp} / ${unit.maxHp}`, 1219, 605, 9, "#dce3d2", 700, "right");
+        roundedRect(1018, 620, 202, 5, 3, "rgba(226, 232, 213, .13)", null);
+        roundedRect(1018, 620, 202 * unit.hp / 180, 5, 3, unit.color, null);
       }
 
       function drawFooter() {
@@ -400,11 +412,11 @@
         ctx.arc(31, 696, 3, 0, Math.PI * 2);
         ctx.fillStyle = "#b9d479";
         ctx.fill();
-        text("DEPLOYMENT PHASE", 43, 696, 9, "#aeb9a8", 700, "left", 1);
+        text("ROBOT SELECTION", 43, 696, 9, "#aeb9a8", 700, "left", 1);
         text("POSITION YOUR SQUAD BEFORE THE OPERATION BEGINS", 640, 696, 8, "#718076", 600, "center", 1.15);
-        text("CLICK UNIT TO INSPECT", 1012, 696, 8, "#8e9b8b", 600, "right", .8);
+        text("SELECT A ROBOT", 1012, 696, 8, "#8e9b8b", 600, "right", .8);
         roundedRect(1023, 687, 23, 17, 4, "rgba(223, 230, 210, .08)", "rgba(223, 230, 210, .18)");
-        text("1–4", 1034, 696, 7, "#b8c2b0", 700, "center");
+        text("1–3", 1034, 696, 7, "#b8c2b0", 700, "center");
       }
 
       function render(time) {
@@ -445,7 +457,8 @@
       function selectUnit(index) {
         if (index < 0 || index >= units.length) return;
         selectedUnit = index;
-        announcement.textContent = `${units[index].name}, ${units[index].role}, ${units[index].hp}% integrity selected.`;
+        const unit = units[index];
+        announcement.textContent = `${unit.name}, ${unit.role}. Ability: ${unit.ability}. Health: ${unit.hp} of ${unit.maxHp}. Mobility: ${unit.movement}, ${unit.speed} meters per second.`;
       }
 
       canvas.addEventListener("pointermove", (event) => {
