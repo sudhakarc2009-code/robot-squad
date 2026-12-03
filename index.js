@@ -1269,6 +1269,7 @@
 
     text(getCurrentLevel().name, 661, 33, 11, "#e6e9dc", 700, "center", 1.4);
 
+    text("SQUAD FEATURES", 506, 57, 7, "#89958a", 700, "left", .8);
     robotSelectionButtons.forEach((button, index) => {
       const unit = units[index];
       roundedRect(
@@ -1281,6 +1282,9 @@
       ctx.fillStyle = unit.color;
       ctx.fill();
       text(unit.name, button.x + 18, button.y + 9, 8, selectedUnit === index ? "#e5ebd9" : "#a0aa9a", selectedUnit === index ? 700 : 500, "left", .35);
+      const role = unit.role.split(" // ")[0];
+      text(`${role} · ${unit.movement} · ${unit.speed.toFixed(1)}`, button.x + 8, button.y + 19, 5.5, "#9da99e", 500, "left", .15);
+      text(unit.ability, button.x + 8, button.y + 27, 5.5, unit.color, 600, "left", .15);
       if (gameState === "deployment") {
         text(`KEY ${index + 1}`, button.x + button.width - 6, button.y + 9, 6, "#68746c", 500, "right", .2);
       } else {
